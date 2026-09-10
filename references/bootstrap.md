@@ -40,11 +40,11 @@ If Herdr is already installed, do not run `herdr update` unless they asked.
 
 ## 3. If they are already in Herdr
 
-Happy path. Open this folder. Claim consult with the Python launcher: `python3 scripts/bench.py claim`. Staff from the task. Do not reinstall what scan said is present.
+The pane they are talking to is consult. Clone if the files are not accessible locally. Claim this pane: `python3 scripts/bench.py claim`. Staff from the task. Do not start another consult. Do not make a new Husbandry workspace just to host a new agent. Do not reinstall what scan said is present.
 
 ## 4. If they are not in Herdr yet
 
-After required tools exist: start Herdr, open this folder, start their usual CLI in the first pane, pass this `AGENTS.md` and the project path. Do not drive some other focused Herdr session from outside.
+After required tools exist: start Herdr, open this folder, talk in the first pane. That pane is consult. Do not start a second agent to be consult. Do not drive some other focused Herdr session from outside.
 
 Read installed `herdr agent` and `herdr pane`. Those flags win.
 

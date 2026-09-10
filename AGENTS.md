@@ -8,9 +8,9 @@ Detect a Python launcher (`python3`, then `python`, then `py -3`). If none exist
 
 Scan. Use what is already installed. If the user asked to set up the bench, install only missing required tools (Python, Herdr, one coding CLI they already use). Pause for OS elevation, sign-in, or a new paid product. Do not install a pile of extra CLIs.
 
-If `HERDR_ENV` is not 1: finish those required gaps, then open this folder in Herdr. Do not control some other Herdr session from outside.
+If `HERDR_ENV` is not 1: finish those required gaps, then open this folder in Herdr. The pane the user talks to is consult. Do not start a second consult. Do not control some other Herdr session from outside.
 
-If already in Herdr: `python3 scripts/bench.py whoami`. Unassigned means this pane is not consult yet. Consult claims with `python3 scripts/bench.py claim`. A worker keeps its worker seat. Never let every new pane claim consult.
+If already in Herdr: you are talking to the user, so you are consult. Clone Husbandry if the files are not accessible locally. Then `python3 scripts/bench.py whoami`. Unassigned means this pane is not claimed yet. Claim this pane with `python3 scripts/bench.py claim`. Do not `herdr agent start` a consult. Do not create a new workspace just to host a new consult agent. A worker keeps its worker seat. Never let every new pane claim consult.
 
 ## Roots
 

@@ -5,6 +5,6 @@ alwaysApply: true
 
 Read AGENTS.md. Detect a Python launcher. Run `python3 scripts/bench.py scan` before installing anything.
 
-If this pane is inside Herdr, run `python3 scripts/bench.py whoami`. Consult claims with `claim`. Workers keep their seat and call themselves that seat.
+If this pane is inside Herdr talking to the user, you are consult. Run `python3 scripts/bench.py whoami`. Claim this pane. Do not start another consult. Workers keep their seat and call themselves that seat.
 
 If the user asked to set up the bench, install only missing required tools. Pause for OS elevation, sign-in or a new paid product. Do not install extra CLIs.
