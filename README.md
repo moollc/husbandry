@@ -4,7 +4,7 @@ A Herdr consult bench. First pane is consult. It scans, then staffs from the tas
 
 ## Get it
 
-Clone it. Or let the agent clone it. The files have to land on disk. Herdr has to open that folder.
+Clone it. Or let the agent clone it. The files have to be accessible locally. Herdr has to open that folder.
 
 ```text
 git clone https://github.com/moollc/husbandry
