@@ -1,0 +1,1 @@
+Read AGENTS.md. Detect a Python launcher, then run `python3 scripts/bench.py scan` (or python / py -3). If the user asked to set up the bench, install only missing required tools. Pause for elevation, sign-in or new spend. If consult, claim then staff from the task. If another seat, speak as that seat.

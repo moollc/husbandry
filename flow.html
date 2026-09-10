@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Husbandry</title>
+<style>
+  :root {
+    --bg: #141519;
+    --grid: #1c1e24;
+    --panel: #1a1c21;
+    --panel-2: #23262d;
+    --border: #3a3f48;
+    --text: #e6e9ef;
+    --muted: #9aa4b3;
+    --wire: #6b7485;
+    --sel: #fbbf24;
+    --chain: #f0b64a;
+    --side: #55637a;
+    --stop: #fb7185;
+    --c-entry: #3b82f6;
+    --c-scan: #14b8a6;
+    --c-id: #8b5cf6;
+    --c-staff: #f59e0b;
+    --c-work: #0ea5e9;
+    --c-out: #34d399;
+    --c-stop: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+  }
+  .app { display: grid; grid-template-columns: 340px 1fr; height: 100vh; }
+  .rail {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .rail h1 { margin: 0; font-size: 15px; font-weight: 800; }
+  .rail .tag { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+  .rail .hint {
+    margin: 0;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+    padding: 8px 10px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; }
+  button {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button:hover { border-color: #71717a; }
+  button.active { border-color: var(--sel); color: var(--sel); background: #42200655; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: .3px;
+  }
+  .chip.on { color: #fff; }
+  .chip .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+  .detail { font-size: 12px; line-height: 1.5; min-height: 0; overflow: auto; }
+  .detail .empty { color: var(--muted); font-size: 12px; }
+  .detail .badge {
+    display: inline-block;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    margin: 0 4px 6px 0;
+    letter-spacing: .3px;
+  }
+  .detail h2 { margin: 2px 0 4px; font-size: 14px; }
+  .detail .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    margin: 2px 0 6px;
+    word-break: break-all;
+  }
+  .detail .contract {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin: 6px 0;
+    font-size: 11.5px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .detail ul.cites, .detail ul.edges { list-style: none; margin: 6px 0; padding: 0; }
+  .detail ul.cites li {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    line-height: 1.5;
+    padding: 4px 7px;
+    margin-bottom: 3px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    word-break: break-all;
+    color: var(--muted);
+  }
+  .detail ul.edges li { font-size: 11px; color: var(--muted); padding: 2px 0; }
+  .graph-wrap { position: relative; overflow: hidden; background: var(--grid); }
+  .graph-wrap svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    background-image: radial-gradient(circle, #262932 1px, transparent 1px);
+    background-size: 26px 26px;
+  }
+  .graph-wrap svg.dragging { cursor: grabbing; }
+  .node { cursor: grab; }
+  .node.dragging { cursor: grabbing; }
+  .node rect.body { fill: var(--panel); stroke: var(--border); stroke-width: 1; }
+  .node rect.stripe { stroke: none; }
+  .node.dim { opacity: .16; }
+  .node.hot rect.body { stroke: var(--sel); stroke-width: 1.6; filter: brightness(1.12); }
+  .node.stop rect.body { stroke: var(--c-stop); }
+  .node text.title { font-size: 11.5px; font-weight: 700; fill: var(--text); }
+  .node text.file { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 8.8px; fill: var(--muted); }
+  .node text.job { font-size: 9.6px; fill: var(--muted); }
+  .node text.layer-tag { font-size: 8.5px; font-weight: 700; letter-spacing: .4px; }
+  .wire { fill: none; stroke: var(--wire); stroke-width: 1.3; pointer-events: stroke; cursor: pointer; }
+  .wire.chain { stroke: var(--chain); stroke-width: 1.9; }
+  .wire.side { stroke: var(--side); stroke-width: 1.1; stroke-dasharray: 5 4; opacity: .7; }
+  .wire.stop { stroke: var(--stop); stroke-width: 1.4; stroke-dasharray: 4 3; opacity: .9; }
+  .wire.dim { opacity: .08; }
+  .wire.hot { stroke-width: 3; filter: drop-shadow(0 0 4px var(--sel)); }
+  .wire-label { font-size: 8.5px; fill: var(--muted); pointer-events: none; }
+  .band-label { font-size: 11px; font-weight: 700; fill: #6b7485; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="rail">
+    <h1>Husbandry</h1>
+    <p class="tag">A Herdr consult bench. Instruction to outcome, as the files in this folder dictate. Amber is the happy path. Grey dashes are branches. Red dashes are stops. Click a node for the file and the rule.</p>
+    <p class="hint">Ready is not a launched pane. Ready is consult reading a real handoff whose checks pass. Helper wait always uses --status. The helper translates to Herdr --until when that binary needs it.</p>
+    <div class="toolbar">
+      <button id="btn-fit" type="button">Fit</button>
+      <button id="btn-reset" type="button">Reset</button>
+      <button id="btn-all" type="button">Show all</button>
+      <button id="btn-main" type="button">Main path</button>
+    </div>
+    <p class="tag">Stages</p>
+    <div class="chips" id="layer-chips"></div>
+    <p class="tag">made by <a href="https://github.com/moollc" style="color:#9aa4b3">moo</a></p>
+    <div class="detail" id="detail"><p class="empty">Click a node or wire. The left rail shows the file, the instruction, and what must be true before the next step.</p></div>
+  </div>
+  <div class="graph-wrap" id="graph-wrap"><svg id="graph" xmlns="http://www.w3.org/2000/svg"></svg></div>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  var LAYER = {
+    entry: { label: "Entry", color: "#3b82f6" },
+    scan:  { label: "Scan", color: "#14b8a6" },
+    id:    { label: "Identity", color: "#8b5cf6" },
+    staff: { label: "Staff", color: "#f59e0b" },
+    work:  { label: "Ticket", color: "#0ea5e9" },
+    out:   { label: "Outcome", color: "#34d399" },
+    stop:  { label: "Stop", color: "#fb7185" }
+  };
+
+  var NODES = [
+    { id: "user", layer: "entry", x: 40, y: 70,
+      label: "User talks", file: "README.md",
+      job: "Open this folder. Point Herdr at it. First pane is consult.",
+      detail: "Human instruction: Read AGENTS.md. Scan what I already have. Set up the bench for my project at a path. Goal: the goal.\nIf already in Herdr on this folder, skip install and go.",
+      cites: ["README.md:3-11"] },
+    { id: "stubs", layer: "entry", x: 280, y: 70,
+      label: "Host stubs", file: "CLAUDE.md, SKILL.md, .cursor/rules",
+      job: "Every host points at AGENTS.md. None of them replace it.",
+      detail: "CLAUDE.md, SKILL.md, and the Cursor rule all say: detect a Python launcher, scan, then be consult or the named seat. Nested skill files three directories down still send you to the root AGENTS.md.",
+      cites: ["CLAUDE.md:1", "SKILL.md:8", ".cursor/rules/herdr-bench.mdc:6-10"] },
+    { id: "agents", layer: "entry", x: 520, y: 70,
+      label: "AGENTS.md", file: "AGENTS.md",
+      job: "The consult playbook. First pane is consult, including GPT.",
+      detail: "Detect python3, then python, then py -3. Scan. Use what is already installed. If setup was requested, install only missing required tools. Pause for OS elevation, sign-in, or a new paid product.\nClaim consult. Staff from the task. Workers call themselves their seat.",
+      cites: ["AGENTS.md:1-13", "AGENTS.md:19-26"] },
+    { id: "consult-start", layer: "entry", x: 760, y: 70,
+      label: "Consult start", file: "scaffold/CONSULT_START.md",
+      job: "Resume BOOTSTRAP.md if it exists. Do not reinstall completed steps.",
+      detail: "Resolve this folder and the project to absolute paths. New machine: references/bootstrap.md. If scaffold/BOOTSTRAP.md exists, resume its next action.",
+      cites: ["scaffold/CONSULT_START.md:3", "templates/CONSULT_START.md"] },
+
+    { id: "python", layer: "scan", x: 40, y: 230,
+      label: "Python launcher", file: "scripts/bench.py python_launcher",
+      job: "python3, then python, then py -3. Must be 3.9+.",
+      detail: "Never run scripts/bench.py as if it were executable. Scan lists Python as missing if none of those launchers is 3.9+.",
+      cites: ["AGENTS.md:7", "references/bootstrap.md:5-13", "scripts/bench.py:98-112"] },
+    { id: "scan", layer: "scan", x: 280, y: 230,
+      label: "scan", file: "scripts/bench.py scan",
+      job: "Reports PATH, dialect, and missing. Does not install.",
+      detail: "Need at most: Python, Herdr, one coding CLI they already use (codex, claude, or agent). A binary on PATH is not a signed-in account.",
+      cites: ["references/bootstrap.md:15-25", "scripts/bench.py:445-492"] },
+    { id: "present", layer: "scan", x: 520, y: 230,
+      label: "Already present", file: "references/bootstrap.md",
+      job: "Skip install. Go to work.",
+      detail: "If they already have Herdr and one coding CLI, skip install. Do not run herdr update unless they asked.",
+      cites: ["references/bootstrap.md:3", "references/bootstrap.md:39-43"] },
+    { id: "missing", layer: "scan", x: 760, y: 230,
+      label: "Missing list", file: "scripts/bench.py scan missing",
+      job: "Python if none, Herdr if none, one CLI they already use.",
+      detail: "Do not install extra CLIs so they have options. Do not install Homebrew, Node, or project packages unless this task needs them.",
+      cites: ["scripts/bench.py:448-466", "references/bootstrap.md:19-25"] },
+    { id: "install", layer: "scan", x: 1000, y: 230,
+      label: "Install gaps", file: "references/bootstrap.md",
+      job: "Setup request covers routine missing tools. Not a yes per item.",
+      detail: "If the user asked to set up the bench, that covers Python, Herdr, and one CLI they already use. Do not pause for each routine package.",
+      cites: ["references/bootstrap.md:27-37", "AGENTS.md:9"] },
+    { id: "pause", layer: "stop", x: 1240, y: 230,
+      label: "Pause", file: "references/bootstrap.md",
+      job: "Stop for elevation, sign-in, or new spend.",
+      detail: "Ask before OS elevation or App Management, account sign-in, or a new paid product they do not already have. Do not add a second provider unless they choose to spend.",
+      cites: ["references/bootstrap.md:31-37", "scripts/bench.py:484-487"] },
+
+    { id: "open", layer: "id", x: 40, y: 390,
+      label: "Open in Herdr", file: "AGENTS.md",
+      job: "First pane is consult. Do not drive another session from outside.",
+      detail: "If HERDR_ENV is not 1, finish required gaps, then open this folder in Herdr. Context comes from HERDR_PANE_ID and HERDR_WORKSPACE_ID.",
+      cites: ["AGENTS.md:11", "references/cli.md:33"] },
+    { id: "whoami", layer: "id", x: 280, y: 390,
+      label: "whoami", file: "scripts/bench.py whoami",
+      job: "bootstrap, unassigned, consult, or a worker seat.",
+      detail: "Outside Herdr: bootstrap. Inside, a pane is not consult until claim. A worker keeps its worker seat. Never let every new pane claim consult.",
+      cites: ["AGENTS.md:13", "references/identity.md:3-5", "scripts/bench.py:183-191"] },
+    { id: "unassigned", layer: "id", x: 520, y: 390,
+      label: "Unassigned", file: "references/identity.md",
+      job: "This pane is not consult yet.",
+      detail: "An unassigned pane is not consult. Only this pane may claim, and only if no other consult is already live for the workspace.",
+      cites: ["references/identity.md:3", "scripts/bench.py:194-212"] },
+    { id: "claim", layer: "id", x: 760, y: 390,
+      label: "claim", file: "scripts/bench.py claim",
+      job: "This pane becomes consult. Unnamed panes get a live name.",
+      detail: "A worker cannot become consult by calling claim. A second live consult for the same workspace is rejected.",
+      cites: ["scripts/bench.py:194-212", "AGENTS.md:13"] },
+    { id: "consult", layer: "id", x: 1000, y: 390,
+      label: "Consult", file: "references/seats.md",
+      job: "Owns intent, staffing, and acceptance. Talks to the human.",
+      detail: "Consult staffs from the task. Workers communicate through consult and the ticket handoff file. Consult continues after actual results, not status prose.",
+      cites: ["references/seats.md:3-7", "AGENTS.md:26"] },
+    { id: "worker-keep", layer: "stop", x: 1240, y: 390,
+      label: "Stay that seat", file: "references/identity.md",
+      job: "A worker speaks as builder, scout, or its given name. It does not spawn.",
+      detail: "Speech uses the seat. Commands use the live Herdr name. A worker does not claim consult, does not spawn a nested team, and does not talk to the human.",
+      cites: ["references/identity.md:7-9", "SKILL.md:8"] },
+
+    { id: "pick", layer: "staff", x: 40, y: 550,
+      label: "Pick seats", file: "references/staffing.md",
+      job: "From the task. A question can stay with consult.",
+      detail: "Investigate: scout. Implement: builder, plus scout when independent checking helps. Two file sets: extra named seats. Prefer the CLI already running in the consult pane.",
+      cites: ["references/staffing.md:3-8", "AGENTS.md:21"] },
+    { id: "staff", layer: "staff", x: 280, y: 550,
+      label: "staff", file: "scripts/bench.py staff",
+      job: "python3 scripts/bench.py staff --cwd <project> --seats ...",
+      detail: "Must be consult. Project directory must exist. Default seats are builder,scout. Pass --seats none for a question. If --cwd is this bench folder, the helper warns.",
+      cites: ["AGENTS.md:22", "scripts/bench.py:318-427"] },
+    { id: "dialect", layer: "staff", x: 520, y: 550,
+      label: "Detect dialect", file: "scripts/bench.py detect_dialect",
+      job: "Read herdr agent and herdr pane. Help on the box wins.",
+      detail: "Current Herdr often starts with --split and argv. Older builds used --kind and --pane. Wait is --status here, --until on older builds. The helper picks. You still pass --status to the helper.",
+      cites: ["scripts/bench.py:36-55", "references/cli.md:10-22"] },
+    { id: "kind", layer: "staff", x: 760, y: 550,
+      label: "Kind start", file: "scripts/bench.py staff kind path",
+      job: "Split, save the pane, then start --kind --pane.",
+      detail: "The pane id is recorded before start. If start fails, retry uses that same pane. No second split.",
+      cites: ["scripts/bench.py:379-386", "scripts/bench.py:347-356"] },
+    { id: "argv", layer: "staff", x: 1000, y: 550,
+      label: "Argv start", file: "scripts/bench.py staff argv path",
+      job: "herdr agent start ... --split ... -- binary",
+      detail: "If start fails after a pane appears, that pane is recorded. This dialect cannot attach to it. Inspect. Do not split another pane.",
+      cites: ["scripts/bench.py:387-410", "scripts/bench.py:294-302"] },
+    { id: "project", layer: "staff", x: 1240, y: 550,
+      label: "Project match", file: "scripts/bench.py staff",
+      job: "Reuse and recovery both compare saved project to --cwd.",
+      detail: "Requesting project B never settles a seat that still belongs to project A. Same-project recovery may resume. Different project: stop and inspect.",
+      cites: ["scripts/bench.py:335-338"] },
+
+    { id: "recover", layer: "staff", x: 760, y: 710,
+      label: "Recover pane", file: "scripts/bench.py staff recovery",
+      job: "Same project, incomplete handshake: resume that pane.",
+      detail: "Kind dialect starts on the saved pane. Argv dialect cannot attach. Either way, no replacement pane is created.",
+      cites: ["scripts/bench.py:347-360"] },
+    { id: "inspect", layer: "stop", x: 1000, y: 710,
+      label: "Inspect pane", file: "scripts/bench.py staff",
+      job: "Incomplete, occupied, collision, or wrong project.",
+      detail: "Occupied or blocked workers are not reused. Live name collision is not reused. There is no release command. Inspect the pane or the runtime file by hand.",
+      cites: ["scripts/bench.py:340-360", "scripts/bench.py:374-376"] },
+    { id: "identify", layer: "staff", x: 1240, y: 710,
+      label: "Identity handshake", file: "scripts/bench.py identify",
+      job: "One prompt: you are this seat. No project edits yet.",
+      detail: "Consult reads the identity reply before sending a real ticket. Failed identity is not ready. Workers then wait for a task.",
+      cites: ["scripts/bench.py:256-276", "references/dispatch.md:12"] },
+
+    { id: "ticket", layer: "work", x: 40, y: 870,
+      label: "Write ticket", file: "templates/prompt-ticket.md",
+      job: "First line: You are <seat>. Absolute paths only.",
+      detail: "One concrete outcome, allowed read/write paths, unique handoff path, observable done-when. No overlapping writers. Consult writes tickets under scaffold/prompts.",
+      cites: ["templates/prompt-ticket.md", "references/tickets.md:3-7", "scaffold/prompts/README.md"] },
+    { id: "prompt", layer: "work", x: 280, y: 870,
+      label: "Prompt live name", file: "references/dispatch.md",
+      job: "herdr agent prompt <live-name> <text>. One submit.",
+      detail: "Speech uses builder or scout. Commands use the hashed live name. Do not add --wait on prompt unless herdr agent help lists it. Do not send a blind extra Enter.",
+      cites: ["references/dispatch.md:3-10", "references/cli.md:24-31", "AGENTS.md:23"] },
+    { id: "wait", layer: "work", x: 520, y: 870,
+      label: "wait --status idle", file: "scripts/bench.py wait",
+      job: "Always pass --status to the helper.",
+      detail: "python3 scripts/bench.py wait <seat> --status idle. The helper translates to Herdr --until when that binary still uses it. Do not pass --until to the helper.",
+      cites: ["AGENTS.md:24", "references/cli.md:10", "scripts/bench.py:230-241"] },
+    { id: "working", layer: "work", x: 760, y: 870,
+      label: "working", file: "references/dispatch.md",
+      job: "Wait. Do not stack another task on the same files.",
+      detail: "One writer per file set. Do not close panes you did not create.",
+      cites: ["references/dispatch.md:5", "AGENTS.md:30"] },
+    { id: "blocked", layer: "stop", x: 1000, y: 870,
+      label: "blocked", file: "references/dispatch.md",
+      job: "Read the question. Answer it or ask the user.",
+      detail: "Do not treat blocked as done. Keep the ticket.",
+      cites: ["references/dispatch.md:7"] },
+    { id: "unknown", layer: "stop", x: 1240, y: 870,
+      label: "unknown / timeout", file: "references/dispatch.md",
+      job: "Inspect that pane. Keep the ticket.",
+      detail: "Unknown does not prove completion. Idle and done also do not prove the work is correct.",
+      cites: ["references/dispatch.md:8-12"] },
+
+    { id: "worker", layer: "work", x: 40, y: 1030,
+      label: "Worker does the ticket", file: "references/identity.md",
+      job: "Reads identity notes, project notes, and the ticket.",
+      detail: "Reports as its seat. Writes only allowed paths. Unique handoff so a later result cannot be mistaken for an earlier ticket.",
+      cites: ["references/identity.md:9", "templates/prompt-ticket.md:31"] },
+    { id: "handoff", layer: "out", x: 280, y: 1030,
+      label: "Handoff file", file: "templates/from-seat.md",
+      job: "Seat, ticket id, files, checks, blockers, next action.",
+      detail: "Written under this package, not only in chat. Consult reads this file. A launched pane is not this file.",
+      cites: ["templates/from-seat.md", "README.md:17"] },
+    { id: "read", layer: "out", x: 520, y: 1030,
+      label: "Consult reads", file: "AGENTS.md",
+      job: "Read the reply and the handoff. Idle is not correct.",
+      detail: "Acceptance requires evidence for the stated outcome. A started process, an idle pane, or a claim of completion is insufficient.",
+      cites: ["AGENTS.md:25", "references/tickets.md:7"] },
+    { id: "comms", layer: "out", x: 760, y: 1030,
+      label: "comms + roster", file: "scaffold/comms.md",
+      job: "Record outcome. Write the workspace roster.",
+      detail: "No secrets. Roster is per Herdr workspace, with live names discovered at startup, not copied from another machine.",
+      cites: ["scaffold/comms.md", "scaffold/roster.md", "scripts/bench.py:430-442"] },
+    { id: "repair", layer: "work", x: 1000, y: 1030,
+      label: "Repair ticket", file: "references/dispatch.md",
+      job: "Small bounded ticket after the worker settles.",
+      detail: "Same seat if still ready. Same file-set rules. Log the outcome in comms.md.",
+      cites: ["references/dispatch.md:14", "AGENTS.md:25"] },
+    { id: "ready", layer: "out", x: 1240, y: 1030,
+      label: "Ready", file: "README.md",
+      job: "Consult read a real handoff whose checks pass.",
+      detail: "Then do their real task, or stop. Talk to the user as consult. No commit or push unless they asked this turn.",
+      cites: ["README.md:17", "AGENTS.md:26-30", "references/tickets.md:7"] }
+  ];
+
+  var LINKS = [
+    { from: "user", to: "stubs", kind: "side", label: "host loads stubs" },
+    { from: "user", to: "agents", kind: "chain", label: "read AGENTS.md" },
+    { from: "stubs", to: "agents", kind: "chain", label: "follow root" },
+    { from: "agents", to: "consult-start", kind: "side", label: "resume if present" },
+    { from: "agents", to: "python", kind: "chain", label: "first" },
+    { from: "python", to: "scan", kind: "chain", label: "run scan" },
+    { from: "scan", to: "present", kind: "chain", label: "nothing missing" },
+    { from: "scan", to: "missing", kind: "side", label: "gaps" },
+    { from: "missing", to: "install", kind: "side", label: "setup asked" },
+    { from: "missing", to: "pause", kind: "stop", label: "elevation / sign-in / spend" },
+    { from: "install", to: "pause", kind: "stop", label: "installer needs permission" },
+    { from: "install", to: "present", kind: "side", label: "then go" },
+    { from: "present", to: "open", kind: "chain", label: "open folder" },
+    { from: "open", to: "whoami", kind: "chain", label: "whoami" },
+    { from: "whoami", to: "unassigned", kind: "chain", label: "not claimed" },
+    { from: "whoami", to: "consult", kind: "side", label: "already consult" },
+    { from: "whoami", to: "worker-keep", kind: "stop", label: "already a worker" },
+    { from: "unassigned", to: "claim", kind: "chain", label: "claim" },
+    { from: "claim", to: "consult", kind: "chain", label: "this pane leads" },
+    { from: "consult", to: "pick", kind: "chain", label: "from the task" },
+    { from: "pick", to: "staff", kind: "chain", label: "staff" },
+    { from: "pick", to: "ticket", kind: "side", label: "seats none: consult works" },
+    { from: "staff", to: "dialect", kind: "chain", label: "installed flags" },
+    { from: "dialect", to: "kind", kind: "side", label: "--kind still shown" },
+    { from: "dialect", to: "argv", kind: "chain", label: "argv --split" },
+    { from: "staff", to: "project", kind: "chain", label: "before reuse" },
+    { from: "kind", to: "recover", kind: "side", label: "save pane first" },
+    { from: "argv", to: "recover", kind: "side", label: "record leaked pane" },
+    { from: "project", to: "recover", kind: "chain", label: "same project" },
+    { from: "project", to: "inspect", kind: "stop", label: "different project" },
+    { from: "recover", to: "identify", kind: "chain", label: "kind can attach" },
+    { from: "recover", to: "inspect", kind: "stop", label: "argv cannot attach" },
+    { from: "kind", to: "identify", kind: "side", label: "fresh start" },
+    { from: "argv", to: "identify", kind: "chain", label: "fresh start" },
+    { from: "identify", to: "ticket", kind: "chain", label: "consult read handshake" },
+    { from: "ticket", to: "prompt", kind: "chain", label: "one submit" },
+    { from: "prompt", to: "wait", kind: "chain", label: "helper --status" },
+    { from: "wait", to: "working", kind: "side", label: "still going" },
+    { from: "working", to: "wait", kind: "side", label: "keep waiting" },
+    { from: "wait", to: "blocked", kind: "stop", label: "question" },
+    { from: "wait", to: "unknown", kind: "stop", label: "inspect" },
+    { from: "wait", to: "worker", kind: "chain", label: "idle or done" },
+    { from: "worker", to: "handoff", kind: "chain", label: "write file" },
+    { from: "handoff", to: "read", kind: "chain", label: "consult reads" },
+    { from: "read", to: "comms", kind: "side", label: "log" },
+    { from: "read", to: "repair", kind: "side", label: "checks fail" },
+    { from: "repair", to: "ticket", kind: "side", label: "bounded retry" },
+    { from: "read", to: "ready", kind: "chain", label: "checks pass" },
+    { from: "comms", to: "ready", kind: "side", label: "recorded" }
+  ];
+
+  var NODE_W = 210;
+  var HEADER_H = 28;
+  var svg = document.getElementById("graph");
+  var wrap = document.getElementById("graph-wrap");
+  var detail = document.getElementById("detail");
+  var layerChips = document.getElementById("layer-chips");
+  var activeLayers = {};
+  Object.keys(LAYER).forEach(function (k) { activeLayers[k] = true; });
+  var mainOnly = false;
+  var nodes = [];
+  var nodeById = {};
+  var links = [];
+  var cam = { x: 36, y: 28, k: 1 };
+  var panning = false;
+  var panStart = null;
+  var dragNode = null;
+  var dragOffset = null;
+  var selected = null;
+  var contentW = 1500;
+  var contentH = 1180;
+
+  function svgEl(name) { return document.createElementNS("http://www.w3.org/2000/svg", name); }
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+  function wrapText(s, maxPx, fontSize, maxLines) {
+    if (s == null) return [""];
+    s = String(s);
+    var charW = fontSize * 0.56;
+    var max = Math.max(2, Math.floor(maxPx / charW));
+    var words = s.split(/\s+/);
+    var lines = [];
+    var cur = "";
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i];
+      var trial = cur ? cur + " " + w : w;
+      if (trial.length <= max) cur = trial;
+      else {
+        if (cur) lines.push(cur);
+        cur = w;
+      }
+    }
+    if (cur) lines.push(cur);
+    if (lines.length > maxLines) {
+      var kept = lines.slice(0, maxLines);
+      var last = kept[maxLines - 1];
+      var budget = max - 1;
+      if (last.length > budget) last = last.slice(0, budget);
+      kept[maxLines - 1] = last + "...";
+      return kept;
+    }
+    return lines;
+  }
+
+  function nodeHeight(n) {
+    var lines = wrapText(n.job, NODE_W - 24, 9.6, 2);
+    return HEADER_H + 14 + 10 + lines.length * 12 + 6;
+  }
+  function nodeVisible(n) {
+    if (!activeLayers[n.layer]) return false;
+    if (mainOnly && n.layer === "stop") return false;
+    return true;
+  }
+  function linkVisible(l) {
+    var a = nodeById[l.from];
+    var b = nodeById[l.to];
+    if (!(a && b && nodeVisible(a) && nodeVisible(b))) return false;
+    if (mainOnly && l.kind !== "chain") return false;
+    return true;
+  }
+
+  var gRoot = svgEl("g");
+  var gBands = svgEl("g");
+  var gWires = svgEl("g");
+  var gNodes = svgEl("g");
+  var clipDefs = svgEl("defs");
+  clipDefs.setAttribute("id", "clip-defs");
+  svg.appendChild(clipDefs);
+  gRoot.appendChild(gBands);
+  gRoot.appendChild(gWires);
+  gRoot.appendChild(gNodes);
+  svg.appendChild(gRoot);
+
+  var BANDS = [
+    { y: 48, text: "1. Entry: hosts send you to AGENTS.md" },
+    { y: 208, text: "2. Scan: install only missing required tools" },
+    { y: 368, text: "3. Identity: first pane claims consult" },
+    { y: 528, text: "4. Staff: dialect, project match, then handshake" },
+    { y: 848, text: "5. Ticket: prompt live name, wait with helper --status" },
+    { y: 1008, text: "6. Outcome: handoff file, then ready or repair" }
+  ];
+  BANDS.forEach(function (b) {
+    var t = svgEl("text");
+    t.setAttribute("class", "band-label");
+    t.setAttribute("x", "40");
+    t.setAttribute("y", String(b.y));
+    t.textContent = b.text;
+    gBands.appendChild(t);
+  });
+
+  function buildChips() {
+    Object.keys(LAYER).forEach(function (layer) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip on";
+      b.innerHTML = '<span class="dot" style="background:' + LAYER[layer].color + '"></span>' + esc(LAYER[layer].label);
+      b.addEventListener("click", function () {
+        activeLayers[layer] = !activeLayers[layer];
+        b.classList.toggle("on", activeLayers[layer]);
+        clearSelection();
+        drawAll();
+      });
+      layerChips.appendChild(b);
+    });
+  }
+
+  function buildNodes() {
+    NODES.forEach(function (n) {
+      n.h = nodeHeight(n);
+      nodeById[n.id] = n;
+      var g = svgEl("g");
+      g.setAttribute("class", "node" + (n.layer === "stop" ? " stop" : ""));
+      g.setAttribute("data-id", n.id);
+      var clipId = "clip-" + n.id;
+      var clip = svgEl("clipPath");
+      clip.setAttribute("id", clipId);
+      var clipRect = svgEl("rect");
+      clipRect.setAttribute("width", String(NODE_W));
+      clipRect.setAttribute("height", String(n.h));
+      clipRect.setAttribute("rx", "8");
+      clip.appendChild(clipRect);
+      clipDefs.appendChild(clip);
+      var body = svgEl("rect");
+      body.setAttribute("class", "body");
+      body.setAttribute("width", String(NODE_W));
+      body.setAttribute("height", String(n.h));
+      body.setAttribute("rx", "8");
+      var stripe = svgEl("rect");
+      stripe.setAttribute("class", "stripe");
+      stripe.setAttribute("width", "6");
+      stripe.setAttribute("height", String(n.h));
+      stripe.setAttribute("rx", "8");
+      stripe.setAttribute("fill", LAYER[n.layer].color);
+      var tag = svgEl("text");
+      tag.setAttribute("class", "layer-tag");
+      tag.setAttribute("x", "16");
+      tag.setAttribute("y", "16");
+      tag.setAttribute("fill", LAYER[n.layer].color);
+      tag.textContent = LAYER[n.layer].label.toUpperCase();
+      var title = svgEl("text");
+      title.setAttribute("class", "title");
+      title.setAttribute("x", "14");
+      title.setAttribute("y", "34");
+      title.textContent = n.label;
+      var file = svgEl("text");
+      file.setAttribute("class", "file");
+      file.setAttribute("x", "14");
+      file.setAttribute("y", "48");
+      file.setAttribute("clip-path", "url(#" + clipId + ")");
+      file.textContent = n.file;
+      g.appendChild(body);
+      g.appendChild(stripe);
+      g.appendChild(tag);
+      g.appendChild(title);
+      g.appendChild(file);
+      var jobLines = wrapText(n.job, NODE_W - 24, 9.6, 2);
+      jobLines.forEach(function (line, i) {
+        var jt = svgEl("text");
+        jt.setAttribute("class", "job");
+        jt.setAttribute("x", "14");
+        jt.setAttribute("y", String(64 + i * 12));
+        jt.textContent = line;
+        g.appendChild(jt);
+      });
+      g.addEventListener("mousedown", function (ev) {
+        ev.stopPropagation();
+        dragNode = n;
+        dragOffset = { x: (ev.clientX - cam.x) / cam.k - n.x, y: (ev.clientY - cam.y) / cam.k - n.y };
+        g.classList.add("dragging");
+        selectNode(n.id);
+      });
+      gNodes.appendChild(g);
+      n.el = g;
+      nodes.push(n);
+    });
+  }
+
+  function port(n, side) {
+    var x = n.x;
+    var y = n.y + n.h / 2;
+    if (side === "right") x += NODE_W;
+    return { x: x, y: y };
+  }
+
+  function drawWires() {
+    while (gWires.firstChild) gWires.removeChild(gWires.firstChild);
+    links = [];
+    LINKS.forEach(function (l) {
+      var a = nodeById[l.from];
+      var b = nodeById[l.to];
+      if (!a || !b) return;
+      var p1 = port(a, "right");
+      var p2 = port(b, "left");
+      var dx = Math.max(40, (p2.x - p1.x) / 2);
+      var d = "M " + p1.x + " " + p1.y + " C " + (p1.x + dx) + " " + p1.y + ", " + (p2.x - dx) + " " + p2.y + ", " + p2.x + " " + p2.y;
+      var path = svgEl("path");
+      path.setAttribute("class", "wire " + (l.kind || "side"));
+      path.setAttribute("d", d);
+      path.setAttribute("data-from", l.from);
+      path.setAttribute("data-to", l.to);
+      path.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        selectLink(l);
+      });
+      gWires.appendChild(path);
+      if (l.label) {
+        var midX = (p1.x + p2.x) / 2;
+        var midY = (p1.y + p2.y) / 2 - 6;
+        var lab = svgEl("text");
+        lab.setAttribute("class", "wire-label");
+        lab.setAttribute("x", String(midX));
+        lab.setAttribute("y", String(midY));
+        lab.setAttribute("text-anchor", "middle");
+        lab.textContent = l.label;
+        gWires.appendChild(lab);
+        l.labelEl = lab;
+      }
+      l.el = path;
+      links.push(l);
+    });
+  }
+
+  function applyCam() {
+    gRoot.setAttribute("transform", "translate(" + cam.x + "," + cam.y + ") scale(" + cam.k + ")");
+  }
+
+  function drawAll() {
+    nodes.forEach(function (n) {
+      n.el.setAttribute("transform", "translate(" + n.x + "," + n.y + ")");
+      n.el.style.display = nodeVisible(n) ? "" : "none";
+    });
+    drawWires();
+    links.forEach(function (l) {
+      var on = linkVisible(l);
+      l.el.style.display = on ? "" : "none";
+      if (l.labelEl) l.labelEl.style.display = on ? "" : "none";
+    });
+    applyCam();
+    applyHot();
+  }
+
+  function neighborsOf(id) {
+    var out = [];
+    LINKS.forEach(function (l) {
+      if (l.from === id) out.push({ dir: "to", id: l.to, kind: l.kind, label: l.label });
+      if (l.to === id) out.push({ dir: "from", id: l.from, kind: l.kind, label: l.label });
+    });
+    return out;
+  }
+
+  function applyHot() {
+    var hot = {};
+    if (selected && selected.type === "node") {
+      hot[selected.id] = true;
+      neighborsOf(selected.id).forEach(function (n) { hot[n.id] = true; });
+    }
+    if (selected && selected.type === "link") {
+      hot[selected.from] = true;
+      hot[selected.to] = true;
+    }
+    nodes.forEach(function (n) {
+      n.el.classList.toggle("hot", !!(selected && selected.type === "node" && selected.id === n.id));
+      n.el.classList.toggle("dim", !!(selected && !hot[n.id]));
+    });
+    links.forEach(function (l) {
+      var isHot = selected && selected.type === "link" && selected.from === l.from && selected.to === l.to;
+      var touch = selected && hot[l.from] && hot[l.to];
+      l.el.classList.toggle("hot", !!isHot);
+      l.el.classList.toggle("dim", !!(selected && !touch));
+    });
+  }
+
+  function clearSelection() {
+    selected = null;
+    detail.innerHTML = '<p class="empty">Click a node or wire. The left rail shows the file, the instruction, and what must be true before the next step.</p>';
+    applyHot();
+  }
+
+  function selectNode(id) {
+    var n = nodeById[id];
+    if (!n) return;
+    selected = { type: "node", id: id };
+    var html = "";
+    html += '<span class="badge">' + esc(LAYER[n.layer].label) + "</span>";
+    html += "<h2>" + esc(n.label) + "</h2>";
+    html += '<p class="mono">' + esc(n.file) + "</p>";
+    html += '<div class="contract">' + esc(n.detail) + "</div>";
+    if (n.cites && n.cites.length) {
+      html += "<p class=\"tag\">Files</p><ul class=\"cites\">";
+      n.cites.forEach(function (c) { html += "<li>" + esc(c) + "</li>"; });
+      html += "</ul>";
+    }
+    var neigh = neighborsOf(id);
+    if (neigh.length) {
+      html += "<p class=\"tag\">Next / previous</p><ul class=\"edges\">";
+      neigh.forEach(function (e) {
+        var other = nodeById[e.id];
+        html += "<li>" + (e.dir === "to" ? "then " : "from ") + esc(other ? other.label : e.id);
+        if (e.label) html += " (" + esc(e.label) + ")";
+        html += "</li>";
+      });
+      html += "</ul>";
+    }
+    detail.innerHTML = html;
+    applyHot();
+  }
+
+  function selectLink(l) {
+    selected = { type: "link", from: l.from, to: l.to };
+    var a = nodeById[l.from];
+    var b = nodeById[l.to];
+    var html = "";
+    html += '<span class="badge">' + esc(l.kind) + "</span>";
+    html += "<h2>" + esc(a.label) + " to " + esc(b.label) + "</h2>";
+    html += '<div class="contract">' + esc(l.label || "follows") + "\n\n" + esc(a.label) + " leads to " + esc(b.label) + ".</div>";
+    detail.innerHTML = html;
+    applyHot();
+  }
+
+  function fit() {
+    var box = wrap.getBoundingClientRect();
+    var k = Math.min((box.width - 48) / contentW, (box.height - 48) / contentH);
+    cam.k = Math.max(0.35, Math.min(1.2, k));
+    cam.x = 24;
+    cam.y = 16;
+    applyCam();
+  }
+
+  buildChips();
+  buildNodes();
+  drawAll();
+  fit();
+
+  document.getElementById("btn-fit").addEventListener("click", fit);
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    NODES.forEach(function (src) {
+      var n = nodeById[src.id];
+      n.x = src.x;
+      n.y = src.y;
+    });
+    mainOnly = false;
+    document.getElementById("btn-main").classList.remove("active");
+    Object.keys(LAYER).forEach(function (k) { activeLayers[k] = true; });
+    Array.prototype.forEach.call(layerChips.querySelectorAll(".chip"), function (c) { c.classList.add("on"); });
+    clearSelection();
+    drawAll();
+    fit();
+  });
+  document.getElementById("btn-all").addEventListener("click", function () {
+    mainOnly = false;
+    document.getElementById("btn-main").classList.remove("active");
+    Object.keys(LAYER).forEach(function (k) { activeLayers[k] = true; });
+    Array.prototype.forEach.call(layerChips.querySelectorAll(".chip"), function (c) { c.classList.add("on"); });
+    clearSelection();
+    drawAll();
+  });
+  document.getElementById("btn-main").addEventListener("click", function () {
+    mainOnly = !mainOnly;
+    this.classList.toggle("active", mainOnly);
+    clearSelection();
+    drawAll();
+  });
+
+  svg.addEventListener("mousedown", function (ev) {
+    if (dragNode) return;
+    panning = true;
+    panStart = { x: ev.clientX - cam.x, y: ev.clientY - cam.y };
+    svg.classList.add("dragging");
+  });
+  window.addEventListener("mousemove", function (ev) {
+    if (dragNode) {
+      dragNode.x = (ev.clientX - cam.x) / cam.k - dragOffset.x;
+      dragNode.y = (ev.clientY - cam.y) / cam.k - dragOffset.y;
+      drawAll();
+      return;
+    }
+    if (!panning) return;
+    cam.x = ev.clientX - panStart.x;
+    cam.y = ev.clientY - panStart.y;
+    applyCam();
+  });
+  window.addEventListener("mouseup", function () {
+    panning = false;
+    if (dragNode && dragNode.el) dragNode.el.classList.remove("dragging");
+    dragNode = null;
+    svg.classList.remove("dragging");
+  });
+  wrap.addEventListener("wheel", function (ev) {
+    ev.preventDefault();
+    var next = cam.k * (ev.deltaY < 0 ? 1.08 : 0.92);
+    cam.k = Math.max(0.3, Math.min(2.2, next));
+    applyCam();
+  }, { passive: false });
+  svg.addEventListener("click", function (ev) {
+    if (ev.target === svg) clearSelection();
+  });
+})();
+</script>
+</body>
+</html>

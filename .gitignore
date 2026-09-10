@@ -1,0 +1,7 @@
+.DS_Store
+*.zip
+__pycache__/
+scaffold/runtime-*.json
+scaffold/roster-runtime-*.md
+scaffold/BOOTSTRAP.md
+scaffold/from-*.md
