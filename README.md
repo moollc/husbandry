@@ -2,13 +2,27 @@
 
 A Herdr consult bench. First pane is consult. It scans, then staffs from the task.
 
-Open this folder. Point Herdr at it. Talk in the first pane. That pane is consult.
+## Get it
 
-If a required tool is missing, consult scans PATH and installs only that gap when you already asked to set this up. It stops for sudo, a login window, or a new paid app. It does not install a stack just in case.
+Clone it. Or let the agent clone it. The files have to land on disk. Herdr has to open that folder.
 
-Say:
+```text
+git clone https://github.com/moollc/husbandry
+```
 
-> Read AGENTS.md in this folder. Scan what I already have. Set up the bench for my project at <path>. Goal: <goal>.
+Then open that folder in Herdr, not only in an IDE. In the first pane say:
+
+> Set this up for my project at `<path>`. Goal: `<goal>`.
+
+Or, already in Herdr:
+
+> Set this up from https://github.com/moollc/husbandry for my project at `<path>`. Goal: `<goal>`.
+
+That second line is fine if consult clones first, then claims in that folder. Do not skip the clone. Cursor "open repo" is a clone with extra UI. Same thing.
+
+You need Herdr, Python 3.9+, and one coding CLI you already use. If those are missing and you asked to set it up, consult installs only the gaps. It stops for sudo, a login window, or a new paid app. It does not install a stack just in case.
+
+If you only open this folder in Cursor or VS Code, it can scan and install. It cannot staff builder and scout until the folder is open inside Herdr.
 
 If you are already in Herdr on this folder, skip install and go.
 
