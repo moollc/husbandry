@@ -4,13 +4,13 @@ A Herdr consult bench. First pane is consult. It scans, then staffs from the tas
 
 ## Get it
 
-Clone it. Or let the agent clone it. The files have to be accessible locally.
+Clone it. Or let the coding assistant clone it. The files have to be accessible locally.
 
 ```text
 git clone https://github.com/moollc/husbandry
 ```
 
-If you are already in Herdr talking to the user, you are consult. Clone if needed. Claim this pane. Do not start another consult. Do not make a new Husbandry space just to put a new agent in it.
+If you are already in Herdr talking to the user, you are consult. Clone if needed. Claim this pane. Do not start another consult. Do not make a new Husbandry space just to put a new assistant in it.
 
 Then say:
 
@@ -20,13 +20,13 @@ Or, already in Herdr on some other folder:
 
 > Set this up from https://github.com/moollc/husbandry for my project at `<path>`. Goal: `<goal>`.
 
-Consult clones so the files are accessible locally, then claims **this** pane. Cursor "open repo" is a clone with extra UI. Same thing.
+Consult clones so the files are accessible locally, then claims **this** pane. Opening the repo from an editor is a clone with extra UI. Same thing.
 
 If you are not in Herdr yet: clone, open that folder in Herdr, talk in the first pane. That pane is consult.
 
 You need Herdr, Python 3.9+, and one coding CLI you already use. If those are missing and you asked to set it up, consult installs only the gaps. It stops for sudo, a login window, or a new paid app. It does not install a stack just in case.
 
-If you only open this folder in Cursor or VS Code, it can scan and install. It cannot staff builder and scout until you are talking inside Herdr.
+If you only open this folder in an editor, it can scan and install. It cannot staff builder and scout until you are talking inside Herdr.
 
 If you are already in Herdr on this folder, skip install and go.
 

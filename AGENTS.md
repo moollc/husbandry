@@ -1,6 +1,6 @@
 # Husbandry
 
-This folder is a consult workspace. The first pane the user talks to is consult, including GPT or Codex. Other seats call themselves builder, scout, or the name consult gave them.
+This folder is a consult workspace. The first pane the user talks to is consult, including a coding assistant. Other seats call themselves builder, scout, or the name consult gave them.
 
 ## First
 

@@ -20,7 +20,7 @@ Need, at most:
 
 - Python 3.9+ (to run the helper)
 - Herdr (to split panes)
-- One coding CLI they already use: `codex` (GPT), `claude`, or `agent` (Cursor Agent)
+- One coding assistant they already use
 
 Do not install extra CLIs so they have options. Do not install Homebrew, Node or project packages unless this task needs them. A binary on PATH is not proof they are signed in.
 
